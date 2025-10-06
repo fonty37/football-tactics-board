@@ -1,0 +1,188 @@
+import type { Board, Team, Player, TeamColors } from '../types';
+import { getFormation, getJerseyNumber } from '../data/formations';
+import { v4 as uuidv4 } from 'uuid';
+
+// Default team colors
+export const DEFAULT_HOME_COLORS: TeamColors = {
+  fill: '#0066cc',
+  stroke: '#003366',
+  text: '#ffffff'
+};
+
+export const DEFAULT_AWAY_COLORS: TeamColors = {
+  fill: '#cc0000',
+  stroke: '#660000',
+  text: '#ffffff'
+};
+
+// Create a new player from formation position
+export function createPlayer(
+  role: string,
+  x: number,
+  y: number,
+  index: number
+): Player {
+  return {
+    id: uuidv4(),
+    number: getJerseyNumber(role, index),
+    label: role,
+    role,
+    x,
+    y,
+    isSub: false
+  };
+}
+
+// Create team with formation
+export function createTeam(
+  name: string,
+  colors: TeamColors,
+  formationCode: string,
+  isAway: boolean = false
+): Team {
+  const formation = getFormation(formationCode);
+  if (!formation) {
+    throw new Error(`Formation ${formationCode} not found`);
+  }
+
+  const players: Player[] = [];
+  const roleCount: { [key: string]: number } = {};
+
+  formation.positions.forEach((pos) => {
+    const roleIndex = roleCount[pos.role] || 0;
+    roleCount[pos.role] = roleIndex + 1;
+
+    // Flip y-coordinate for away team
+    const y = isAway ? 1 - pos.y : pos.y;
+
+    players.push(createPlayer(pos.role, pos.x, y, roleIndex));
+  });
+
+  return {
+    id: uuidv4(),
+    name,
+    colors,
+    formationCode,
+    players
+  };
+}
+
+// Create a new empty board
+export function createBoard(name: string = 'Untitled Tactics'): Board {
+  return {
+    id: uuidv4(),
+    name,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    pitch: {
+      mode: 'full',
+      orientation: 'left',
+      zoom: 1,
+      pan: { x: 0, y: 0 }
+    },
+    teams: [
+      createTeam('Home', DEFAULT_HOME_COLORS, '4-3-3', false),
+      createTeam('Away', DEFAULT_AWAY_COLORS, '4-3-3', true)
+    ],
+    ball: { x: 0.5, y: 0.5 },
+    drawings: []
+  };
+}
+
+// Update team formation
+export function updateTeamFormation(
+  team: Team,
+  formationCode: string,
+  isAway: boolean = false
+): Team {
+  const newTeam = createTeam(team.name, team.colors, formationCode, isAway);
+
+  // Preserve custom player names/numbers if they exist
+  newTeam.players.forEach((newPlayer, index) => {
+    if (team.players[index]) {
+      newPlayer.label = team.players[index].label;
+      newPlayer.number = team.players[index].number;
+    }
+  });
+
+  return { ...newTeam, id: team.id };
+}
+
+// Validate player position is within bounds
+export function clampPosition(x: number, y: number): { x: number; y: number } {
+  return {
+    x: Math.max(0, Math.min(1, x)),
+    y: Math.max(0, Math.min(1, y))
+  };
+}
+
+// Convert normalized coordinates to canvas pixels
+export function normalizedToCanvas(
+  normalized: { x: number; y: number },
+  canvasWidth: number,
+  canvasHeight: number,
+  zoom: number = 1,
+  pan: { x: number; y: number } = { x: 0, y: 0 }
+): { x: number; y: number } {
+  return {
+    x: normalized.x * canvasWidth * zoom + pan.x,
+    y: normalized.y * canvasHeight * zoom + pan.y
+  };
+}
+
+// Convert canvas pixels to normalized coordinates
+export function canvasToNormalized(
+  canvas: { x: number; y: number },
+  canvasWidth: number,
+  canvasHeight: number,
+  zoom: number = 1,
+  pan: { x: number; y: number } = { x: 0, y: 0 }
+): { x: number; y: number } {
+  return {
+    x: (canvas.x - pan.x) / (canvasWidth * zoom),
+    y: (canvas.y - pan.y) / (canvasHeight * zoom)
+  };
+}
+
+// Serialize board to JSON
+export function serializeBoard(board: Board): string {
+  return JSON.stringify(board, null, 2);
+}
+
+// Deserialize board from JSON with validation
+export function deserializeBoard(json: string): Board {
+  try {
+    const data = JSON.parse(json);
+
+    // Validate required fields
+    if (!data.id || !data.name || !data.teams || !Array.isArray(data.teams)) {
+      throw new Error('Invalid board data structure');
+    }
+
+    if (data.teams.length !== 2) {
+      throw new Error('Board must have exactly 2 teams');
+    }
+
+    // Convert date strings back to Date objects
+    data.createdAt = new Date(data.createdAt);
+    data.updatedAt = new Date(data.updatedAt);
+
+    // Validate and clamp all positions
+    data.teams.forEach((team: Team) => {
+      team.players.forEach((player: Player) => {
+        const clamped = clampPosition(player.x, player.y);
+        player.x = clamped.x;
+        player.y = clamped.y;
+      });
+    });
+
+    if (data.ball) {
+      const clamped = clampPosition(data.ball.x, data.ball.y);
+      data.ball = clamped;
+    }
+
+    return data as Board;
+  } catch (error) {
+    throw new Error(`Failed to parse board JSON: ${error}`);
+  }
+}
