@@ -29,7 +29,7 @@ export interface Team {
   colors: TeamColors;
   formationCode: string;
   players: Player[];
-  attackingDirection: 'left-to-right' | 'right-to-left';
+  attackingDirection: 'up' | 'down';
 }
 
 export interface DrawingStyle {

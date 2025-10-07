@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import type { Board, Player, Drawing, DrawingToolType, Position } from '../types';
+import type { Board, Player, Drawing, DrawingToolType, Position, Team } from '../types';
 import { Pitch } from './Pitch';
 import { PlayerToken } from './PlayerToken';
 import { DrawingLayer } from './DrawingLayer';
@@ -33,6 +33,7 @@ export const TacticsBoard: React.FC = () => {
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ width: PITCH_DIMENSIONS.WIDTH, height: PITCH_DIMENSIONS.HEIGHT });
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [showValidationWarning, setShowValidationWarning] = useState(true);
+  const [boardFlipped, setBoardFlipped] = useState(false);
 
   // Pitch validation on mount
   useEffect(() => {
@@ -227,12 +228,52 @@ export const TacticsBoard: React.FC = () => {
   }, []);
 
   // Attacking direction change
-  const handleAttackingDirectionChange = useCallback((teamIndex: number, direction: 'left-to-right' | 'right-to-left') => {
+  const handleAttackingDirectionChange = useCallback((teamIndex: number, direction: 'up' | 'down') => {
     setBoard(prev => {
       const newTeams = [...prev.teams];
       newTeams[teamIndex] = updateTeamAttackingDirection(newTeams[teamIndex], direction);
       return { ...prev, teams: newTeams as [typeof newTeams[0], typeof newTeams[1]] };
     });
+  }, []);
+
+  // Team color change
+  const handleTeamColorChange = useCallback((teamIndex: number, colorType: 'fill' | 'stroke' | 'text', color: string) => {
+    setBoard(prev => {
+      const newTeams = [...prev.teams];
+      newTeams[teamIndex] = {
+        ...newTeams[teamIndex],
+        colors: {
+          ...newTeams[teamIndex].colors,
+          [colorType]: color
+        }
+      };
+      return { ...prev, teams: newTeams as [typeof newTeams[0], typeof newTeams[1]] };
+    });
+  }, []);
+
+  // Flip board
+  const handleFlipBoard = useCallback(() => {
+    setBoardFlipped(prev => !prev);
+
+    // Flip all player positions vertically and all drawings
+    setBoard(prev => ({
+      ...prev,
+      teams: prev.teams.map(team => ({
+        ...team,
+        players: team.players.map(player => ({
+          ...player,
+          y: 1 - player.y, // Invert Y coordinate
+        })),
+        attackingDirection: team.attackingDirection === 'up' ? 'down' : 'up', // Flip direction
+      })) as [Team, Team],
+      drawings: prev.drawings.map(drawing => ({
+        ...drawing,
+        points: drawing.points.map(point => ({
+          ...point,
+          y: 1 - point.y // Flip drawing points too
+        }))
+      }))
+    }));
   }, []);
 
   // Export functions
@@ -522,6 +563,8 @@ export const TacticsBoard: React.FC = () => {
         onExportJSON={handleExportJSON}
         onExportPNG={handleExportPNG}
         onImportJSON={handleImportJSON}
+        onFlipBoard={handleFlipBoard}
+        boardFlipped={boardFlipped}
         canUndo={historyIndex > 0}
         canRedo={historyIndex < drawingHistory.length - 1}
         boardName={board.name}
@@ -572,6 +615,7 @@ export const TacticsBoard: React.FC = () => {
           onFormationChange={handleFormationChange}
           onPlayerUpdate={handlePlayerUpdate}
           onAttackingDirectionChange={handleAttackingDirectionChange}
+          onTeamColorChange={handleTeamColorChange}
           drawingColor={drawingColor}
           onDrawingColorChange={setDrawingColor}
           drawingWidth={drawingWidth}

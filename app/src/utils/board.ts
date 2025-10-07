@@ -64,7 +64,7 @@ export function createTeam(
     colors,
     formationCode,
     players,
-    attackingDirection: isAway ? 'left-to-right' : 'right-to-left' // Home attacks right-to-left, Away attacks left-to-right
+    attackingDirection: isAway ? 'down' : 'up' // Home attacks up, Away attacks down
   };
 }
 
@@ -112,17 +112,17 @@ export function updateTeamFormation(
 // Update team attacking direction and flip players accordingly
 export function updateTeamAttackingDirection(
   team: Team,
-  newDirection: 'left-to-right' | 'right-to-left'
+  newDirection: 'up' | 'down'
 ): Team {
   // If direction hasn't changed, return as is
   if (team.attackingDirection === newDirection) {
     return team;
   }
 
-  // Flip all player x positions horizontally
+  // Flip all player y positions vertically
   const flippedPlayers = team.players.map(player => ({
     ...player,
-    x: 1 - player.x // Mirror across vertical centerline
+    y: 1 - player.y // Mirror across horizontal centerline
   }));
 
   return {
@@ -195,7 +195,14 @@ export function deserializeBoard(json: string): Board {
     data.teams.forEach((team: Team, index: number) => {
       // Migration: Add attackingDirection if it doesn't exist (for backward compatibility)
       if (!team.attackingDirection) {
-        team.attackingDirection = index === 0 ? 'right-to-left' : 'left-to-right';
+        team.attackingDirection = index === 0 ? 'up' : 'down';
+      }
+      // Migration: Convert old direction values to new
+      if (team.attackingDirection === 'right-to-left' as any) {
+        team.attackingDirection = 'up';
+      }
+      if (team.attackingDirection === 'left-to-right' as any) {
+        team.attackingDirection = 'down';
       }
 
       team.players.forEach((player: Player) => {
