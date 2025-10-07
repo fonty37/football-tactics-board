@@ -508,19 +508,22 @@ export const TacticsBoard: React.FC = () => {
               pan={board.pitch.pan}
               width={canvasSize.width}
               height={canvasSize.height}
-              onCanvasReady={(canvas) => { canvasRef.current = canvas; }}
             />
 
             <canvas
               ref={canvasRef}
               width={canvasSize.width}
               height={canvasSize.height}
-              className="absolute top-0 left-0"
+              className="absolute top-0 left-0 pointer-events-auto"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerLeave={handlePointerUp}
-              style={{ cursor: selectedTool === 'select' ? 'default' : 'crosshair' }}
+              style={{
+                cursor: selectedTool === 'select' ? 'default' : 'crosshair',
+                background: 'transparent',
+                opacity: 1
+              }}
             />
 
             {/* Render players */}

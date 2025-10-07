@@ -8,7 +8,6 @@ interface PitchProps {
   pan: { x: number; y: number };
   width: number;
   height: number;
-  onCanvasReady?: (canvas: HTMLCanvasElement) => void;
 }
 
 export const Pitch: React.FC<PitchProps> = ({
@@ -17,8 +16,7 @@ export const Pitch: React.FC<PitchProps> = ({
   zoom,
   pan,
   width,
-  height,
-  onCanvasReady
+  height
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -29,7 +27,7 @@ export const Pitch: React.FC<PitchProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Clear canvas
+    // Clear canvas - v2
     ctx.fillStyle = '#4CAF50'; // Vibrant green grass
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -159,17 +157,11 @@ export const Pitch: React.FC<PitchProps> = ({
     ctx.strokeRect(goalX, pitchHeight, goalWidth, goalDepth);
 
     ctx.restore();
-  }, [mode, orientation, zoom, pan]);
+  }, [mode, orientation, zoom, pan, width, height]);
 
   useEffect(() => {
     drawPitch();
   }, [drawPitch]);
-
-  useEffect(() => {
-    if (canvasRef.current && onCanvasReady) {
-      onCanvasReady(canvasRef.current);
-    }
-  }, [onCanvasReady]);
 
   return (
     <canvas
