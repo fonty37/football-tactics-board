@@ -52,10 +52,10 @@ export function createTeam(
     const roleIndex = roleCount[pos.role] || 0;
     roleCount[pos.role] = roleIndex + 1;
 
-    // Flip y-coordinate for away team
-    const y = isAway ? 1 - pos.y : pos.y;
+    // Flip x-coordinate for away team (horizontal orientation)
+    const x = isAway ? 1 - pos.x : pos.x;
 
-    players.push(createPlayer(pos.role, pos.x, y, roleIndex));
+    players.push(createPlayer(pos.role, x, pos.y, roleIndex));
   });
 
   return {
@@ -64,7 +64,7 @@ export function createTeam(
     colors,
     formationCode,
     players,
-    attackingDirection: isAway ? 'down' : 'up' // Home attacks up, Away attacks down
+    attackingDirection: isAway ? 'right-to-left' : 'left-to-right' // Home attacks left-to-right, Away attacks right-to-left
   };
 }
 
@@ -112,17 +112,17 @@ export function updateTeamFormation(
 // Update team attacking direction and flip players accordingly
 export function updateTeamAttackingDirection(
   team: Team,
-  newDirection: 'up' | 'down'
+  newDirection: 'left-to-right' | 'right-to-left'
 ): Team {
   // If direction hasn't changed, return as is
   if (team.attackingDirection === newDirection) {
     return team;
   }
 
-  // Flip all player y positions vertically
+  // Flip all player x positions horizontally
   const flippedPlayers = team.players.map(player => ({
     ...player,
-    y: 1 - player.y // Mirror across horizontal centerline
+    x: 1 - player.x // Mirror across vertical centerline
   }));
 
   return {
@@ -195,14 +195,14 @@ export function deserializeBoard(json: string): Board {
     data.teams.forEach((team: Team, index: number) => {
       // Migration: Add attackingDirection if it doesn't exist (for backward compatibility)
       if (!team.attackingDirection) {
-        team.attackingDirection = index === 0 ? 'up' : 'down';
+        team.attackingDirection = index === 0 ? 'left-to-right' : 'right-to-left';
       }
-      // Migration: Convert old direction values to new
-      if (team.attackingDirection === 'right-to-left' as any) {
-        team.attackingDirection = 'up';
+      // Migration: Convert old vertical direction values to new horizontal
+      if (team.attackingDirection === 'up' as any) {
+        team.attackingDirection = 'left-to-right';
       }
-      if (team.attackingDirection === 'left-to-right' as any) {
-        team.attackingDirection = 'down';
+      if (team.attackingDirection === 'down' as any) {
+        team.attackingDirection = 'right-to-left';
       }
 
       team.players.forEach((player: Player) => {

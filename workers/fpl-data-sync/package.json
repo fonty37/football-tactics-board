@@ -1,0 +1,18 @@
+{
+  "name": "fpl-data-sync",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker to sync FPL data to D1 database",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "keywords": ["cloudflare", "worker", "d1", "fpl"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250106.0",
+    "wrangler": "^3.99.0"
+  }
+}

@@ -1,0 +1,20 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "fpl-data-sync"
+main = "src/index.ts"
+compatibility_date = "2025-10-06"
+compatibility_flags = ["nodejs_compat"]
+account_id = "cabe4e301ba33ce3522b595f41e55812"
+
+# D1 Database binding
+[[d1_databases]]
+binding = "DB"
+database_name = "fpl-data"
+database_id = "99ccdde9-5a72-417a-a3a5-0b2c8d4abd3b"
+
+# Cron trigger: Daily at 3am UTC
+[triggers]
+crons = ["0 3 * * *"]
+
+# Environment variables (optional)
+[vars]
+FPL_API_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
