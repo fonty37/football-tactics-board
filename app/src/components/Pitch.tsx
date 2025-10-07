@@ -74,7 +74,7 @@ export const Pitch: React.FC<PitchProps> = ({
     }
 
     // Penalty areas (18-yard box)
-    const penaltyAreaWidth = 165; // 16.5m scaled
+    const penaltyAreaWidth = 403.2; // 40.32m scaled (16.5m from each post)
     const penaltyAreaDepth = 165; // 16.5m scaled
     const penaltyAreaX = (pitchWidth - penaltyAreaWidth) / 2;
 
@@ -141,8 +141,8 @@ export const Pitch: React.FC<PitchProps> = ({
     ctx.stroke();
 
     // Goals
-    const goalWidth = 73; // 7.3m scaled
-    const goalDepth = 20;
+    const goalWidth = 73.2; // 7.32m scaled (IFAB standard)
+    const goalDepth = 24.4; // 2.44m scaled (IFAB standard)
     const goalX = (pitchWidth - goalWidth) / 2;
 
     ctx.fillStyle = '#cccccc';

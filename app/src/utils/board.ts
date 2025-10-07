@@ -63,7 +63,8 @@ export function createTeam(
     name,
     colors,
     formationCode,
-    players
+    players,
+    attackingDirection: isAway ? 'left-to-right' : 'right-to-left' // Home attacks right-to-left, Away attacks left-to-right
   };
 }
 
@@ -105,7 +106,30 @@ export function updateTeamFormation(
     }
   });
 
-  return { ...newTeam, id: team.id };
+  return { ...newTeam, id: team.id, attackingDirection: team.attackingDirection };
+}
+
+// Update team attacking direction and flip players accordingly
+export function updateTeamAttackingDirection(
+  team: Team,
+  newDirection: 'left-to-right' | 'right-to-left'
+): Team {
+  // If direction hasn't changed, return as is
+  if (team.attackingDirection === newDirection) {
+    return team;
+  }
+
+  // Flip all player x positions horizontally
+  const flippedPlayers = team.players.map(player => ({
+    ...player,
+    x: 1 - player.x // Mirror across vertical centerline
+  }));
+
+  return {
+    ...team,
+    attackingDirection: newDirection,
+    players: flippedPlayers
+  };
 }
 
 // Validate player position is within bounds
@@ -167,8 +191,13 @@ export function deserializeBoard(json: string): Board {
     data.createdAt = new Date(data.createdAt);
     data.updatedAt = new Date(data.updatedAt);
 
-    // Validate and clamp all positions
-    data.teams.forEach((team: Team) => {
+    // Validate and clamp all positions, add default attackingDirection if missing
+    data.teams.forEach((team: Team, index: number) => {
+      // Migration: Add attackingDirection if it doesn't exist (for backward compatibility)
+      if (!team.attackingDirection) {
+        team.attackingDirection = index === 0 ? 'right-to-left' : 'left-to-right';
+      }
+
       team.players.forEach((player: Player) => {
         const clamped = clampPosition(player.x, player.y);
         player.x = clamped.x;

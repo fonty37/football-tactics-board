@@ -5,9 +5,11 @@ import { PlayerToken } from './PlayerToken';
 import { DrawingLayer } from './DrawingLayer';
 import { TopBar } from './TopBar';
 import { SidePanel } from './SidePanel';
-import { createBoard, updateTeamFormation, clampPosition, normalizedToCanvas, canvasToNormalized } from '../utils/board';
+import { createBoard, updateTeamFormation, updateTeamAttackingDirection, clampPosition, normalizedToCanvas, canvasToNormalized } from '../utils/board';
 import { loadBoard, autoSaveBoard } from '../utils/storage';
 import { PITCH_DIMENSIONS, AUTOSAVE_INTERVAL } from '../types';
+import { validateCurrentPitch, formatValidationResult } from '../utils/pitchValidation';
+import type { ValidationResult } from '../types/validation';
 
 export const TacticsBoard: React.FC = () => {
   const [board, setBoard] = useState<Board>(() => {
@@ -29,6 +31,21 @@ export const TacticsBoard: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ width: PITCH_DIMENSIONS.WIDTH, height: PITCH_DIMENSIONS.HEIGHT });
+  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
+  const [showValidationWarning, setShowValidationWarning] = useState(true);
+
+  // Pitch validation on mount
+  useEffect(() => {
+    const result = validateCurrentPitch();
+    setValidationResult(result);
+
+    // Log validation result to console
+    console.log(formatValidationResult(result));
+
+    if (!result.isValid) {
+      console.warn('⚠️ Pitch validation failed:', result.errors);
+    }
+  }, []);
 
   // Auto-save effect
   useEffect(() => {
@@ -196,6 +213,28 @@ export const TacticsBoard: React.FC = () => {
     });
   }, []);
 
+  // Player update (for FPL assignment)
+  const handlePlayerUpdate = useCallback((teamIndex: number, playerId: string, updates: Partial<Player>) => {
+    setBoard(prev => {
+      const newTeams = [...prev.teams];
+      const team = newTeams[teamIndex];
+      const playerIndex = team.players.findIndex(p => p.id === playerId);
+      if (playerIndex !== -1) {
+        team.players[playerIndex] = { ...team.players[playerIndex], ...updates };
+      }
+      return { ...prev, teams: newTeams as [typeof team, typeof team] };
+    });
+  }, []);
+
+  // Attacking direction change
+  const handleAttackingDirectionChange = useCallback((teamIndex: number, direction: 'left-to-right' | 'right-to-left') => {
+    setBoard(prev => {
+      const newTeams = [...prev.teams];
+      newTeams[teamIndex] = updateTeamAttackingDirection(newTeams[teamIndex], direction);
+      return { ...prev, teams: newTeams as [typeof newTeams[0], typeof newTeams[1]] };
+    });
+  }, []);
+
   // Export functions
   const handleExportJSON = useCallback(() => {
     const json = JSON.stringify(board, null, 2);
@@ -261,7 +300,7 @@ export const TacticsBoard: React.FC = () => {
     }
 
     // Penalty areas
-    const penaltyAreaWidth = 165;
+    const penaltyAreaWidth = 403.2; // 40.32m scaled (16.5m from each post)
     const penaltyAreaDepth = 165;
     const penaltyAreaX = (pitchWidth - penaltyAreaWidth) / 2;
     exportCtx.strokeRect(penaltyAreaX, 0, penaltyAreaWidth, penaltyAreaDepth);
@@ -308,8 +347,8 @@ export const TacticsBoard: React.FC = () => {
     exportCtx.stroke();
 
     // Goals
-    const goalWidth = 73;
-    const goalDepth = 20;
+    const goalWidth = 73.2; // 7.32m scaled (IFAB standard)
+    const goalDepth = 24.4; // 2.44m scaled (IFAB standard)
     const goalX = (pitchWidth - goalWidth) / 2;
     exportCtx.fillStyle = '#cccccc';
     exportCtx.strokeStyle = '#ffffff';
@@ -489,10 +528,50 @@ export const TacticsBoard: React.FC = () => {
         onBoardNameChange={(name) => setBoard(prev => ({ ...prev, name }))}
       />
 
+      {/* Validation Warning Banner */}
+      {validationResult && !validationResult.isValid && showValidationWarning && (
+        <div className="bg-yellow-900 border-b border-yellow-700 px-4 py-3">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <h3 className="font-semibold text-yellow-100">Pitch Geometry Warning</h3>
+              </div>
+              <p className="text-sm text-yellow-200">{validationResult.summary}</p>
+              <details className="mt-2">
+                <summary className="text-sm text-yellow-300 cursor-pointer hover:text-yellow-100">
+                  View Details ({validationResult.checks.filter(c => !c.passed).length} issues)
+                </summary>
+                <ul className="mt-2 space-y-1 text-sm text-yellow-200">
+                  {validationResult.checks.filter(c => !c.passed).map((check) => (
+                    <li key={check.id} className="ml-4">
+                      • {check.name}: {check.measured} (expected {check.expected} {check.unit})
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+            <button
+              onClick={() => setShowValidationWarning(false)}
+              className="ml-4 text-yellow-300 hover:text-yellow-100"
+              aria-label="Dismiss warning"
+            >
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-1 overflow-hidden">
         <SidePanel
           teams={board.teams}
           onFormationChange={handleFormationChange}
+          onPlayerUpdate={handlePlayerUpdate}
+          onAttackingDirectionChange={handleAttackingDirectionChange}
           drawingColor={drawingColor}
           onDrawingColorChange={setDrawingColor}
           drawingWidth={drawingWidth}

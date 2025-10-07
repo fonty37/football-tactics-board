@@ -13,6 +13,8 @@ export interface Player {
   x: number; // Normalized 0-1 coordinate
   y: number; // Normalized 0-1 coordinate
   isSub: boolean;
+  fplPlayerId?: number;  // FPL player ID if assigned
+  fplPlayerName?: string; // FPL player display name
 }
 
 export interface TeamColors {
@@ -27,6 +29,7 @@ export interface Team {
   colors: TeamColors;
   formationCode: string;
   players: Player[];
+  attackingDirection: 'left-to-right' | 'right-to-left';
 }
 
 export interface DrawingStyle {
