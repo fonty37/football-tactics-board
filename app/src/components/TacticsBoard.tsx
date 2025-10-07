@@ -209,9 +209,215 @@ export const TacticsBoard: React.FC = () => {
   }, [board]);
 
   const handleExportPNG = useCallback(() => {
-    if (!canvasRef.current) return;
+    if (!canvasRef.current || !containerRef.current) return;
 
-    canvasRef.current.toBlob(blob => {
+    // Create a temporary canvas for compositing all layers
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = canvasSize.width;
+    exportCanvas.height = canvasSize.height;
+    const exportCtx = exportCanvas.getContext('2d');
+    if (!exportCtx) return;
+
+    // 1. Draw the pitch background
+    exportCtx.fillStyle = '#1a5f3f';
+    exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+    exportCtx.save();
+    exportCtx.translate(board.pitch.pan.x, board.pitch.pan.y);
+    exportCtx.scale(board.pitch.zoom, board.pitch.zoom);
+
+    const pitchWidth = board.pitch.mode === 'full' ? PITCH_DIMENSIONS.WIDTH : PITCH_DIMENSIONS.WIDTH / 2;
+    const pitchHeight = PITCH_DIMENSIONS.HEIGHT;
+
+    // Draw pitch field
+    exportCtx.fillStyle = '#2d8f52';
+    exportCtx.fillRect(0, 0, pitchWidth, pitchHeight);
+
+    // Draw pitch markings
+    exportCtx.strokeStyle = '#ffffff';
+    exportCtx.lineWidth = 2;
+    exportCtx.fillStyle = '#ffffff';
+    exportCtx.strokeRect(0, 0, pitchWidth, pitchHeight);
+
+    if (board.pitch.mode === 'full') {
+      // Halfway line
+      exportCtx.beginPath();
+      exportCtx.moveTo(PITCH_DIMENSIONS.WIDTH / 2, 0);
+      exportCtx.lineTo(PITCH_DIMENSIONS.WIDTH / 2, pitchHeight);
+      exportCtx.stroke();
+
+      // Centre circle
+      const centerX = PITCH_DIMENSIONS.WIDTH / 2;
+      const centerY = pitchHeight / 2;
+      const circleRadius = 91.5;
+      exportCtx.beginPath();
+      exportCtx.arc(centerX, centerY, circleRadius, 0, Math.PI * 2);
+      exportCtx.stroke();
+
+      // Centre spot
+      exportCtx.beginPath();
+      exportCtx.arc(centerX, centerY, 3, 0, Math.PI * 2);
+      exportCtx.fill();
+    }
+
+    // Penalty areas
+    const penaltyAreaWidth = 165;
+    const penaltyAreaDepth = 165;
+    const penaltyAreaX = (pitchWidth - penaltyAreaWidth) / 2;
+    exportCtx.strokeRect(penaltyAreaX, 0, penaltyAreaWidth, penaltyAreaDepth);
+    exportCtx.strokeRect(penaltyAreaX, pitchHeight - penaltyAreaDepth, penaltyAreaWidth, penaltyAreaDepth);
+
+    // Goal areas
+    const goalAreaWidth = 183;
+    const goalAreaDepth = 55;
+    const goalAreaX = (pitchWidth - goalAreaWidth) / 2;
+    exportCtx.strokeRect(goalAreaX, 0, goalAreaWidth, goalAreaDepth);
+    exportCtx.strokeRect(goalAreaX, pitchHeight - goalAreaDepth, goalAreaWidth, goalAreaDepth);
+
+    // Penalty spots
+    const penaltySpotY = 110;
+    exportCtx.beginPath();
+    exportCtx.arc(pitchWidth / 2, penaltySpotY, 3, 0, Math.PI * 2);
+    exportCtx.fill();
+    exportCtx.beginPath();
+    exportCtx.arc(pitchWidth / 2, pitchHeight - penaltySpotY, 3, 0, Math.PI * 2);
+    exportCtx.fill();
+
+    // Penalty arcs
+    const penaltyArcRadius = 91.5;
+    exportCtx.beginPath();
+    exportCtx.arc(pitchWidth / 2, penaltySpotY, penaltyArcRadius, Math.PI * 0.37, Math.PI * 0.63);
+    exportCtx.stroke();
+    exportCtx.beginPath();
+    exportCtx.arc(pitchWidth / 2, pitchHeight - penaltySpotY, penaltyArcRadius, Math.PI * 1.37, Math.PI * 1.63);
+    exportCtx.stroke();
+
+    // Corner arcs
+    const cornerRadius = 10;
+    exportCtx.beginPath();
+    exportCtx.arc(0, 0, cornerRadius, 0, Math.PI / 2);
+    exportCtx.stroke();
+    exportCtx.beginPath();
+    exportCtx.arc(pitchWidth, 0, cornerRadius, Math.PI / 2, Math.PI);
+    exportCtx.stroke();
+    exportCtx.beginPath();
+    exportCtx.arc(0, pitchHeight, cornerRadius, -Math.PI / 2, 0);
+    exportCtx.stroke();
+    exportCtx.beginPath();
+    exportCtx.arc(pitchWidth, pitchHeight, cornerRadius, Math.PI, Math.PI * 1.5);
+    exportCtx.stroke();
+
+    // Goals
+    const goalWidth = 73;
+    const goalDepth = 20;
+    const goalX = (pitchWidth - goalWidth) / 2;
+    exportCtx.fillStyle = '#cccccc';
+    exportCtx.strokeStyle = '#ffffff';
+    exportCtx.fillRect(goalX, -goalDepth, goalWidth, goalDepth);
+    exportCtx.strokeRect(goalX, -goalDepth, goalWidth, goalDepth);
+    exportCtx.fillRect(goalX, pitchHeight, goalWidth, goalDepth);
+    exportCtx.strokeRect(goalX, pitchHeight, goalWidth, goalDepth);
+
+    exportCtx.restore();
+
+    // 2. Draw all drawings
+    board.drawings.forEach(drawing => {
+      if (drawing.points.length < 2) return;
+
+      exportCtx.strokeStyle = drawing.style.colour;
+      exportCtx.lineWidth = drawing.style.width;
+      exportCtx.lineCap = 'round';
+      exportCtx.lineJoin = 'round';
+      exportCtx.globalAlpha = drawing.style.opacity;
+
+      if (drawing.style.dashed) {
+        exportCtx.setLineDash([10, 5]);
+      } else {
+        exportCtx.setLineDash([]);
+      }
+
+      const canvasPoints = drawing.points.map(p =>
+        normalizedToCanvas(p, canvasSize.width, canvasSize.height, board.pitch.zoom, board.pitch.pan)
+      );
+
+      exportCtx.beginPath();
+      exportCtx.moveTo(canvasPoints[0].x, canvasPoints[0].y);
+      for (let i = 1; i < canvasPoints.length; i++) {
+        exportCtx.lineTo(canvasPoints[i].x, canvasPoints[i].y);
+      }
+      exportCtx.stroke();
+
+      // Draw arrowhead
+      if (drawing.style.arrowHead && canvasPoints.length >= 2) {
+        const lastPoint = canvasPoints[canvasPoints.length - 1];
+        const secondLastPoint = canvasPoints[canvasPoints.length - 2];
+        const angle = Math.atan2(
+          lastPoint.y - secondLastPoint.y,
+          lastPoint.x - secondLastPoint.x
+        );
+        const arrowLength = 15;
+        const arrowAngle = Math.PI / 6;
+
+        exportCtx.fillStyle = drawing.style.colour;
+        exportCtx.beginPath();
+        exportCtx.moveTo(lastPoint.x, lastPoint.y);
+        exportCtx.lineTo(
+          lastPoint.x - arrowLength * Math.cos(angle - arrowAngle),
+          lastPoint.y - arrowLength * Math.sin(angle - arrowAngle)
+        );
+        exportCtx.lineTo(
+          lastPoint.x - arrowLength * Math.cos(angle + arrowAngle),
+          lastPoint.y - arrowLength * Math.sin(angle + arrowAngle)
+        );
+        exportCtx.closePath();
+        exportCtx.fill();
+      }
+
+      exportCtx.globalAlpha = 1;
+      exportCtx.setLineDash([]);
+    });
+
+    // 3. Draw all players
+    board.teams.forEach((team) => {
+      team.players.forEach(player => {
+        const pos = normalizedToCanvas(
+          { x: player.x, y: player.y },
+          canvasSize.width,
+          canvasSize.height,
+          board.pitch.zoom,
+          board.pitch.pan
+        );
+
+        const size = 40;
+
+        // Draw player circle
+        exportCtx.beginPath();
+        exportCtx.arc(pos.x, pos.y, size / 2 - 4, 0, Math.PI * 2);
+        exportCtx.fillStyle = team.colors.fill;
+        exportCtx.fill();
+        exportCtx.strokeStyle = team.colors.stroke;
+        exportCtx.lineWidth = 2;
+        exportCtx.stroke();
+
+        // Draw jersey number
+        exportCtx.fillStyle = team.colors.text;
+        exportCtx.font = 'bold 16px sans-serif';
+        exportCtx.textAlign = 'center';
+        exportCtx.textBaseline = 'middle';
+        exportCtx.fillText(player.number.toString(), pos.x, pos.y);
+
+        // Draw player label
+        exportCtx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        exportCtx.font = '12px sans-serif';
+        const labelWidth = exportCtx.measureText(player.label).width;
+        exportCtx.fillRect(pos.x - labelWidth / 2 - 4, pos.y + size / 2 + 2, labelWidth + 8, 18);
+        exportCtx.fillStyle = '#ffffff';
+        exportCtx.fillText(player.label, pos.x, pos.y + size / 2 + 11);
+      });
+    });
+
+    // Export the composite canvas
+    exportCanvas.toBlob(blob => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -220,7 +426,7 @@ export const TacticsBoard: React.FC = () => {
       a.click();
       URL.revokeObjectURL(url);
     });
-  }, [board.name]);
+  }, [board, canvasSize]);
 
   const handleImportJSON = useCallback((json: string) => {
     try {

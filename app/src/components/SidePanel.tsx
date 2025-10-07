@@ -21,7 +21,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onDrawingWidthChange
 }) => {
   return (
-    <div className="w-80 bg-gray-800 border-r border-gray-700 p-4 overflow-y-auto">
+    <div className="w-80 flex-shrink-0 bg-gray-800 border-r border-gray-700 p-4 overflow-y-auto">
       <h2 className="text-xl font-bold mb-4">Settings</h2>
 
       {/* Team controls */}
@@ -72,7 +72,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                 key={color}
                 onClick={() => onDrawingColorChange(color)}
                 className={`w-12 h-12 rounded border-2 transition ${
-                  drawingColor === color ? 'border-white scale-110' : 'border-gray-600'
+                  drawingColor === color ? 'border-white shadow-[0_0_0_2px_rgba(59,130,246,0.5)]' : 'border-gray-600'
                 }`}
                 style={{ backgroundColor: color }}
                 title={color}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developers.cloudflare.com/pages/configuration/build-configuration/",
+  "version": 1,
+  "build": {
+    "command": "cd app && npm install && npm run build",
+    "output_directory": "app/dist",
+    "root_directory": "",
+    "environment_variables": {
+      "NODE_VERSION": "18"
+    }
+  },
+  "preview": {
+    "environment_variables": {}
+  },
+  "production": {
+    "environment_variables": {}
+  }
+}
