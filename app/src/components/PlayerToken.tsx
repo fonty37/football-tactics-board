@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Player, TeamColors } from '../types';
 
 interface PlayerTokenProps {
@@ -7,6 +7,7 @@ interface PlayerTokenProps {
   x: number;
   y: number;
   isSelected: boolean;
+  isDragging?: boolean;
 }
 
 export const PlayerToken: React.FC<PlayerTokenProps> = ({
@@ -14,21 +15,32 @@ export const PlayerToken: React.FC<PlayerTokenProps> = ({
   teamColors,
   x,
   y,
-  isSelected
+  isSelected,
+  isDragging = false
 }) => {
   const size = 40;
+  const [isHovering, setIsHovering] = useState(false);
 
   return (
     <div
-      className="absolute pointer-events-none"
+      className="absolute"
       style={{
         left: x - size / 2,
         top: y - size / 2,
         width: size,
-        height: size
+        height: size,
+        transition: isDragging ? 'none' : 'opacity 0.15s ease, transform 0.15s ease',
+        pointerEvents: 'auto',
+        cursor: isDragging ? 'grabbing' : 'grab',
+        opacity: isDragging ? 0.85 : 1,
+        transform: isDragging ? 'scale(1.1)' : (isHovering ? 'scale(1.05)' : 'scale(1)'),
+        zIndex: isDragging ? 1000 : 'auto',
+        filter: isHovering && !isDragging ? 'drop-shadow(0 2px 8px rgba(0,0,0,0.3))' : 'none'
       }}
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
     >
-      <svg width={size} height={size} className="pointer-events-auto cursor-move">
+      <svg width={size} height={size} style={{ pointerEvents: 'none' }}>
         {/* Selection ring */}
         {isSelected && (
           <circle
@@ -38,6 +50,7 @@ export const PlayerToken: React.FC<PlayerTokenProps> = ({
             fill="none"
             stroke="#ffff00"
             strokeWidth="3"
+            style={{ pointerEvents: 'none' }}
           />
         )}
 
@@ -49,6 +62,7 @@ export const PlayerToken: React.FC<PlayerTokenProps> = ({
           fill={teamColors.fill}
           stroke={teamColors.stroke}
           strokeWidth="2"
+          style={{ pointerEvents: 'none' }}
         />
 
         {/* Jersey number */}

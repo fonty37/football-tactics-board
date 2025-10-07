@@ -623,6 +623,7 @@ export const TacticsBoard: React.FC = () => {
                     x={pos.x}
                     y={pos.y}
                     isSelected={selectedPlayerId === player.id}
+                    isDragging={draggedPlayer?.player.id === player.id}
                   />
                 );
               })
