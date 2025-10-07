@@ -30,7 +30,7 @@ export const Pitch: React.FC<PitchProps> = ({
     if (!ctx) return;
 
     // Clear canvas
-    ctx.fillStyle = '#1a5f3f'; // Dark green grass
+    ctx.fillStyle = '#4CAF50'; // Vibrant green grass
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Apply transformations
@@ -42,7 +42,7 @@ export const Pitch: React.FC<PitchProps> = ({
     const pitchHeight = PITCH_DIMENSIONS.HEIGHT;
 
     // Draw pitch background
-    ctx.fillStyle = '#2d8f52'; // Lighter green for pitch
+    ctx.fillStyle = '#66BB6A'; // Vibrant lighter green for pitch
     ctx.fillRect(0, 0, pitchWidth, pitchHeight);
 
     // Line color

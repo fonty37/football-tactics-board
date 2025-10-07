@@ -219,7 +219,7 @@ export const TacticsBoard: React.FC = () => {
     if (!exportCtx) return;
 
     // 1. Draw the pitch background
-    exportCtx.fillStyle = '#1a5f3f';
+    exportCtx.fillStyle = '#4CAF50';
     exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
 
     exportCtx.save();
@@ -230,7 +230,7 @@ export const TacticsBoard: React.FC = () => {
     const pitchHeight = PITCH_DIMENSIONS.HEIGHT;
 
     // Draw pitch field
-    exportCtx.fillStyle = '#2d8f52';
+    exportCtx.fillStyle = '#66BB6A';
     exportCtx.fillRect(0, 0, pitchWidth, pitchHeight);
 
     // Draw pitch markings
